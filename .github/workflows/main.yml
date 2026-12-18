@@ -1,0 +1,31 @@
+name: Build SSRGodRays (arm64)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Ambil header AML
+        run: |
+          git clone --depth 1 https://github.com/RusJJ/AndroidModLoader AML
+          H=$(find AML -name amlmod.h | head -1)
+          echo "amlmod.h ada di: $H"
+          mkdir -p jni/include/mod
+          cp -r "$(dirname "$H")"/. jni/include/mod/
+
+      - name: ndk-build
+        run: |
+          echo "NDK: $ANDROID_NDK_HOME"
+          "$ANDROID_NDK_HOME/ndk-build" NDK_PROJECT_PATH=. APP_BUILD_SCRIPT=jni/Android.mk NDK_APPLICATION_MK=jni/Application.mk -j4
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: libSSRGodRays-arm64
+          path: libs/arm64-v8a/libSSRGodRays.so
+          
