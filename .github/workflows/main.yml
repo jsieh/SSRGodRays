@@ -1,3 +1,4 @@
+
 name: Build SSRGodRays (arm64)
 
 on:
@@ -8,24 +9,51 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
       - uses: actions/checkout@v4
 
       - name: Ambil header AML
         run: |
           git clone --depth 1 https://github.com/RusJJ/AndroidModLoader AML
+
           H=$(find AML -name amlmod.h | head -1)
-          echo "amlmod.h ada di: $H"
+
+          if [ -z "$H" ]; then
+            echo "ERROR: amlmod.h tidak ditemukan"
+            exit 1
+          fi
+
           mkdir -p jni/include/mod
           cp -r "$(dirname "$H")"/. jni/include/mod/
+
+      - name: Periksa file build
+        run: |
+          echo "Struktur repository:"
+          find . -maxdepth 3 -type f | sort
+
+          test -f jni/Android.mk || {
+            echo "ERROR: jni/Android.mk tidak ditemukan"
+            exit 1
+          }
+
+          test -f jni/Application.mk || {
+            echo "ERROR: jni/Application.mk tidak ditemukan"
+            exit 1
+          }
 
       - name: ndk-build
         run: |
           echo "NDK: $ANDROID_NDK_HOME"
-          "$ANDROID_NDK_HOME/ndk-build" NDK_PROJECT_PATH=. APP_BUILD_SCRIPT=jni/Android.mk NDK_APPLICATION_MK=jni/Application.mk -j4
+
+          "$ANDROID_NDK_HOME/ndk-build" \
+            NDK_PROJECT_PATH=. \
+            APP_BUILD_SCRIPT=jni/Android.mk \
+            NDK_APPLICATION_MK=jni/Application.mk \
+            APP_ABI=arm64-v8a \
+            -j4
 
       - uses: actions/upload-artifact@v4
         with:
           name: libSSRGodRays-arm64
           path: libs/arm64-v8a/libSSRGodRays.so
-          
